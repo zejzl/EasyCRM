@@ -41,6 +41,15 @@ jobs:
         run: npm run lint --workspace apps/web
       - name: web tests
         run: npm test --workspace apps/web
+      - name: api type-check
+        run: npm run type-check --workspace apps/api
+      - name: api lint
+        run: npm run lint --workspace apps/api
       - name: api tests (unit + integration against the job's Postgres)
         run: npm test --workspace apps/api -- --run
-      # The API type-check is left out on purpose: main has 4 known errors in deal/activity routes (prisma update types).
+      - name: ui package lint
+        run: npm run lint --workspace packages/ui
+      - name: ui workflow tests
+        run: npm run test:ui
+      - name: web build
+        run: npm run build --workspace apps/web
