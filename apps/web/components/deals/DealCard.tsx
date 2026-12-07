@@ -16,6 +16,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { formatUsd } from '@/lib/utils/money';
 
 interface DealCardProps {
   deal: {
@@ -39,14 +40,6 @@ export function DealCard({ deal }: DealCardProps) {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-    }).format(amount);
   };
 
   const getProbabilityColor = (probability: number) => {
@@ -96,7 +89,7 @@ export function DealCard({ deal }: DealCardProps) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1">
                 <DollarSign className="h-4 w-4 text-green-600" />
-                <span className="font-semibold text-sm">{formatCurrency(deal.value)}</span>
+                <span className="font-semibold text-sm">{formatUsd(deal.value)}</span>
               </div>
               <Badge
                 variant="secondary"

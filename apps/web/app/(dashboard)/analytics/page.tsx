@@ -13,32 +13,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-
-interface AnalyticsOverview {
-  deals: {
-    totalDeals: number;
-    totalValue: number;
-    winRate: number;
-    averageDealSize: number;
-  };
-  performance: {
-    totalDeals: number;
-    totalValue: number;
-    winRate: number;
-    averageDealSize: number;
-  };
-}
-
-interface PipelineAnalytics {
-  stages: Array<{
-    stageId: string;
-    stageName: string;
-    dealCount: number;
-    totalValue: number;
-    averageDealSize: number;
-    probability: number;
-  }>;
-}
+import { formatPercent, formatUsd } from '@/lib/utils/money';
 
 export default function AnalyticsPage() {
   const [timeframe, setTimeframe] = useState('month');
@@ -132,15 +107,19 @@ export default function AnalyticsPage() {
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
-                  <p className="text-2xl font-bold">{overviewData.deals.totalDeals}</p>
+                  <p className="text-2xl font-bold">{overviewData.overview.deals.totalDeals}</p>
                   <p className="text-xs text-muted-foreground">Total Deals</p>
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-green-600">{overviewData.performance.totalValue}</p>
+                  <p className="text-2xl font-bold text-green-600">
+                    {formatUsd(overviewData.performance.totalValue)}
+                  </p>
                   <p className="text-xs text-muted-foreground">Total Pipeline Value</p>
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-blue-600">{overviewData.performance.winRate}%</p>
+                  <p className="text-2xl font-bold text-blue-600">
+                    {formatPercent(overviewData.performance.winRate)}
+                  </p>
                   <p className="text-xs text-muted-foreground">Win Rate</p>
                 </div>
               </div>
@@ -155,11 +134,15 @@ export default function AnalyticsPage() {
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
-                  <p className="text-2xl font-bold">{overviewData.activities.totalActivities}</p>
+                  <p className="text-2xl font-bold">
+                    {overviewData.overview.activities.totalActivities}
+                  </p>
                   <p className="text-xs text-muted-foreground">Total Activities</p>
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">{overviewData.activities.completedActivities}</p>
+                  <p className="text-2xl font-bold">
+                    {overviewData.overview.activities.completedActivities}
+                  </p>
                   <p className="text-xs text-muted-foreground">Completed</p>
                 </div>
               </div>
@@ -178,11 +161,15 @@ export default function AnalyticsPage() {
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
-                  <p className="text-2xl font-bold text-green-600">{overviewData.performance.averageDealSize}</p>
+                  <p className="text-2xl font-bold text-green-600">
+                    {formatUsd(overviewData.performance.averageDealSize)}
+                  </p>
                   <p className="text-xs text-muted-foreground">Avg Deal Size</p>
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-blue-600">{overviewData.performance.conversionRate}%</p>
+                  <p className="text-2xl font-bold text-blue-600">
+                    {formatPercent(overviewData.performance.conversionRate)}
+                  </p>
                   <p className="text-xs text-muted-foreground">Conversion Rate</p>
                 </div>
               </div>
@@ -200,13 +187,13 @@ export default function AnalyticsPage() {
             <CardContent>
               <div className="space-y-4">
                 {pipelineData.stages && pipelineData.stages.length > 0 ? (
-                  pipelineData.stages.map((stage: any) => (
+                  pipelineData.stages.map((stage) => (
                     <div key={stage.stageId} className="border rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
                         <h4 className="font-medium">{stage.stageName}</h4>
                         <span className="text-sm text-muted-foreground">{stage.dealCount} deals</span>
                         <span className="text-sm text-muted-foreground">
-                          {stage.averageDealSize ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(stage.averageDealSize) : '0'} avg
+                          {formatUsd(stage.averageDealSize)} avg
                         </span>
                       </div>
                       <div className="w-full bg-gray-200 rounded-full h-2 mt-2">

@@ -1,5 +1,41 @@
 import { z } from 'zod';
 
+export function toMoneyNumber(value: unknown): number {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return 0;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  if (value !== null && typeof value === 'object' && 'toString' in value) {
+    const parsed = Number(String(value));
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
+const optionalNonEmptyString = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().min(1).optional()
+);
+
+/** Accepts empty string (-> undefined), ISO datetimes, or HTML datetime-local inputs. */
+export const optionalDateTimeString = z.preprocess(
+  (value) => {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value === 'string' && value.trim() === '') return undefined;
+    return value;
+  },
+  z
+    .string()
+    .refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid date/time')
+    .transform((value) => new Date(value).toISOString())
+    .optional()
+);
+
 // ============================================
 // CORE ENTITIES
 // ============================================
@@ -123,17 +159,86 @@ export interface Activity {
 // ANALYTICS & METRICS
 // ============================================
 
+export const analyticsDealsOverviewSchema = z.object({
+  totalDeals: z.number(),
+  totalValue: z.number(),
+  openDeals: z.number(),
+  wonDeals: z.number(),
+  lostDeals: z.number(),
+  averageDealSize: z.number(),
+  winRate: z.number(),
+  conversionRate: z.number(),
+});
+
+export const teamMetricsSchema = z.object({
+  totalUsers: z.number(),
+  teamMetrics: z.array(
+    z.object({
+      userId: z.string(),
+      userName: z.string(),
+      email: z.string().optional(),
+      role: z.string().optional(),
+      totalActivities: z.number(),
+      completedActivities: z.number(),
+      averageActivitiesPerDay: z.number(),
+    })
+  ),
+  topPerformer: z
+    .object({
+      userId: z.string(),
+      userName: z.string(),
+      totalActivities: z.number(),
+      completedActivities: z.number(),
+      averageActivitiesPerDay: z.number(),
+    })
+    .nullable()
+    .optional(),
+});
+
+export const analyticsOverviewResponseSchema = z.object({
+  overview: z.object({
+    deals: analyticsDealsOverviewSchema,
+    activities: z.object({
+      totalActivities: z.number(),
+      completedActivities: z.number(),
+    }),
+    team: teamMetricsSchema,
+  }),
+  performance: z.object({
+    totalDeals: z.number(),
+    totalValue: z.number(),
+    winRate: z.number(),
+    averageDealSize: z.number(),
+    conversionRate: z.number(),
+  }),
+  forecast: z.object({
+    projectedRevenue: z.number(),
+    confidence: z.number(),
+  }),
+});
+
+export const pipelineAnalyticsResponseSchema = z.object({
+  dateRange: z.object({
+    dateFrom: z.string().optional(),
+    dateTo: z.string().optional(),
+  }),
+  stages: z.array(
+    z.object({
+      stageId: z.string(),
+      stageName: z.string(),
+      dealCount: z.number(),
+      totalValue: z.number(),
+      averageDealSize: z.number(),
+      probability: z.number(),
+    })
+  ),
+});
+
+export type AnalyticsOverviewResponse = z.infer<typeof analyticsOverviewResponseSchema>;
+export type PipelineAnalyticsResponse = z.infer<typeof pipelineAnalyticsResponseSchema>;
+
 export interface AnalyticsOverview {
-  deals: {
-    totalDeals: number;
-    totalValue: number;
-    openDeals: number;
-    wonDeals: number;
-    averageDealSize: number;
-    winRate: number;
-    lostDeals?: number;
-    conversionRate?: number;
-  };
+  deals: z.infer<typeof analyticsDealsOverviewSchema>;
   activities: {
     totalActivities: number;
     completedActivities: number;
@@ -231,22 +336,27 @@ export const createContactSchema = z.object({
 
 export const updateContactSchema = createContactSchema.partial();
 
-export const createDealSchema = z.object({
+const dealFieldsShape = {
   name: z.string().min(1, 'Deal name is required'),
   value: z.number().min(0, 'Deal value must be positive'),
   probability: z.number().min(0).max(100),
   status: z.enum(['OPEN', 'WON', 'LOST']),
-  expectedCloseDate: z.string().datetime().optional(),
-  source: z.string().optional(),
+  expectedCloseDate: optionalDateTimeString,
+  source: optionalNonEmptyString,
   description: z.string().optional(),
-  notes: z.string().optional(),
-  companyId: z.string(),
-  contactId: z.string().optional(),
-  ownerId: z.string().optional(),
-  stageId: z.string(),
+  companyId: z.string().min(1, 'Company is required'),
+  contactId: optionalNonEmptyString,
+  ownerId: optionalNonEmptyString,
+  stageId: z.string().min(1, 'Pipeline stage is required'),
+};
+
+export const createDealSchema = z.object({
+  ...dealFieldsShape,
+  probability: dealFieldsShape.probability.default(50),
+  status: dealFieldsShape.status.default('OPEN'),
 });
 
-export const updateDealSchema = createDealSchema.partial();
+export const updateDealSchema = z.object(dealFieldsShape).partial();
 
 export const moveDealStageSchema = z.object({
   stageId: z.string(),
