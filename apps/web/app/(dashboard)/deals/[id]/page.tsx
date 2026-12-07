@@ -26,6 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDeal } from '@/lib/api/deals.api';
 import { DealForm } from '@/components/deals/DealForm';
 import { useUpdateDeal, useCloseDeal } from '@/lib/api/deals.api';
+import { formatUsd } from '@/lib/utils/money';
 import { Loading } from '@crm/ui';
 
 export default function DealDetailPage() {
@@ -73,13 +74,7 @@ export default function DealDetailPage() {
     );
   }
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
+  const formatCurrency = (amount: unknown) => formatUsd(amount);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {

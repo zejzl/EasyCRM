@@ -1,9 +1,17 @@
 import { Router } from 'express';
-import { prisma } from '@crm/database';
+import { ActivityType, Prisma, prisma } from '@crm/database';
 import { activitySchema, updateActivitySchema } from '@crm/types';
 import { AppError } from '../middleware/error.middleware';
 import type { AuthRequest } from '../middleware/auth.middleware';
 import { parseListQuery } from './listQuery';
+
+const ACTIVITY_TYPES: ActivityType[] = ['EMAIL', 'CALL', 'MEETING', 'TASK', 'NOTE', 'SMS'];
+
+export function matchingActivityTypes(query: string): ActivityType[] {
+  const upper = query.trim().toUpperCase();
+  if (!upper) return [];
+  return ACTIVITY_TYPES.filter((type) => type.includes(upper));
+}
 
 const router = Router();
 
@@ -134,15 +142,30 @@ router.get('/:id', async (req: AuthRequest, res, next) => {
 // POST /api/activities - Create activity
 router.post('/', async (req: AuthRequest, res, next) => {
   try {
+    if (!req.user) {
+      throw new AppError(401, 'Authentication required');
+    }
     const data = activitySchema.parse(req.body);
 
     const activity = await prisma.activity.create({
       data: {
-        ...data,
-        createdById: req.user?.id,
+        type: data.type,
+        subject: data.subject,
+        description: data.description,
+        duration: data.duration,
         scheduledAt: data.scheduledAt ? new Date(data.scheduledAt) : undefined,
         completedAt: data.completedAt ? new Date(data.completedAt) : undefined,
-        emailFrom: data.emailFrom || req.user?.email,
+        emailFrom: data.emailFrom || req.user.email,
+        emailTo: data.emailTo ?? [],
+        emailCc: data.emailCc ?? [],
+        emailSubject: data.emailSubject,
+        emailBody: data.emailBody,
+        emailThreadId: data.emailThreadId,
+        metadata: data.metadata as Prisma.InputJsonValue | undefined,
+        createdById: req.user.id,
+        dealId: data.dealId,
+        contactId: data.contactId,
+        companyId: data.companyId,
       },
       include: {
         createdBy: {
@@ -248,22 +271,26 @@ router.get('/search/query', async (req: AuthRequest, res, next) => {
       return res.json([]);
     }
 
+    const matchedTypes = matchingActivityTypes(q);
+
     const activities = await prisma.activity.findMany({
       where: {
         OR: [
           { subject: { contains: q, mode: 'insensitive' } },
           { description: { contains: q, mode: 'insensitive' } },
-          { type: { contains: q, mode: 'insensitive' } },
+          ...(matchedTypes.length > 0 ? [{ type: { in: matchedTypes } }] : []),
           { createdBy: { name: { contains: q, mode: 'insensitive' } } },
           { deal: { name: { contains: q, mode: 'insensitive' } } },
           { deal: { company: { name: { contains: q, mode: 'insensitive' } } } },
-          { contact: { 
-            OR: [
-              { firstName: { contains: q, mode: 'insensitive' } },
-              { lastName: { contains: q, mode: 'insensitive' } },
-              { email: { contains: q, mode: 'insensitive' } },
-            ],
-          } },
+          {
+            contact: {
+              OR: [
+                { firstName: { contains: q, mode: 'insensitive' } },
+                { lastName: { contains: q, mode: 'insensitive' } },
+                { email: { contains: q, mode: 'insensitive' } },
+              ],
+            },
+          },
         ],
       },
       take: 10,

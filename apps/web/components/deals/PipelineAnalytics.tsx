@@ -1,6 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { sumDealValues, toMoneyNumber } from '@/lib/utils/money';
 import { TrendingUp, DollarSign, Target, BarChart3 } from 'lucide-react';
 
 interface PipelineAnalyticsProps {
@@ -16,15 +17,12 @@ interface PipelineAnalyticsProps {
 
 export function PipelineAnalytics({ stages }: PipelineAnalyticsProps) {
   const totalDeals = stages.reduce((sum, stage) => sum + stage.deals.length, 0);
-  const totalValue = stages.reduce(
-    (sum, stage) => sum + stage.deals.reduce((dealSum, deal) => dealSum + (deal.value || 0), 0),
-    0
-  );
+  const totalValue = stages.reduce((sum, stage) => sum + sumDealValues(stage.deals), 0);
 
-  // Calculate weighted pipeline value (value × probability)
+  // Calculate weighted pipeline value (value x probability)
   const weightedValue = stages.reduce((sum, stage) => {
-    const stageValue = stage.deals.reduce((dealSum, deal) => dealSum + (deal.value || 0), 0);
-    return sum + (stageValue * stage.probability) / 100;
+    const stageValue = sumDealValues(stage.deals);
+    return sum + (stageValue * toMoneyNumber(stage.probability)) / 100;
   }, 0);
 
   // Average deal size
@@ -36,15 +34,6 @@ export function PipelineAnalytics({ stages }: PipelineAnalyticsProps) {
     const fromDeals = stages.find((s) => s.name === fromStage)?.deals.length || 0;
     const toDeals = stages.find((s) => s.name === toStage)?.deals.length || 0;
     return fromDeals > 0 ? Math.round((toDeals / fromDeals) * 100) : 0;
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
   };
 
   const formatCompactCurrency = (amount: number) => {

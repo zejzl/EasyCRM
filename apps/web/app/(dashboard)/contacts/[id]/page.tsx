@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useContact } from '@/lib/api/contacts.api';
 import { ContactForm } from '@/components/contacts/ContactForm';
 import { useUpdateContact } from '@/lib/api/contacts.api';
+import { formatUsd } from '@/lib/utils/money';
 import { Loading } from '@crm/ui';
 
 export default function ContactDetailPage() {
@@ -294,7 +295,7 @@ export default function ContactDetailPage() {
                         </div>
                         <div className="flex items-center gap-4 text-sm text-muted-foreground">
                           <span>
-                            Value: {deal.value ? `$${deal.value.toLocaleString()}` : 'N/A'}
+                            Value: {deal.value != null ? formatUsd(deal.value) : 'N/A'}
                           </span>
                           {deal.owner && <span>Owner: {deal.owner.name}</span>}
                           {deal.probability && <span>Probability: {deal.probability}%</span>}

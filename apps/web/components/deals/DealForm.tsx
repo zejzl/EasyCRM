@@ -2,7 +2,13 @@
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createDealSchema, CreateDealInput, UpdateDealInput } from '@crm/types';
+import { CreateDealInput, UpdateDealInput } from '@crm/types';
+import {
+  buildDealPayload,
+  dealFormSchema,
+  toMoneyNumber,
+  type DealFormValues,
+} from '@/lib/utils/money';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -67,13 +73,14 @@ export function DealForm({ open, onOpenChange, deal, onSubmit, loading = false }
     watch,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<CreateDealInput>({
-    resolver: zodResolver(createDealSchema),
+  } = useForm<DealFormValues>({
+    resolver: zodResolver(dealFormSchema),
     defaultValues: deal
       ? {
           name: deal.name || '',
-          value: deal.value || 0,
-          probability: deal.probability || 50,
+          value: toMoneyNumber(deal.value),
+          probability: deal.probability ?? 50,
+          status: deal.status || 'OPEN',
           expectedCloseDate: deal.expectedCloseDate
             ? new Date(deal.expectedCloseDate).toISOString().slice(0, 16)
             : '',
@@ -88,6 +95,7 @@ export function DealForm({ open, onOpenChange, deal, onSubmit, loading = false }
           name: '',
           value: 0,
           probability: 50,
+          status: 'OPEN',
           expectedCloseDate: '',
           stageId: '',
           companyId: '',
@@ -106,9 +114,10 @@ export function DealForm({ open, onOpenChange, deal, onSubmit, loading = false }
     ? contacts.filter((contact: any) => contact.companyId === watchedCompanyId)
     : contacts;
 
-  const handleFormSubmit = async (data: CreateDealInput) => {
+  const handleFormSubmit = async (data: DealFormValues) => {
     try {
-      await onSubmit(data);
+      const payload = buildDealPayload(data, currentUser?.id);
+      await onSubmit(payload);
       if (!isEditing) {
         reset();
       }

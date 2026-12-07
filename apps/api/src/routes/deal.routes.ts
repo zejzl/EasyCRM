@@ -5,12 +5,17 @@ import {
   updateDealSchema,
   moveDealStageSchema,
   closeDealSchema,
+  toMoneyNumber,
 } from '@crm/types';
 import { AppError } from '../middleware/error.middleware';
 import type { AuthRequest } from '../middleware/auth.middleware';
 import { parseListQuery } from './listQuery';
 
 const router = Router();
+
+function serializeDeal<T extends { value: unknown }>(deal: T): Omit<T, 'value'> & { value: number } {
+  return { ...deal, value: toMoneyNumber(deal.value) };
+}
 
 // GET /api/deals - List deals
 router.get('/', async (req: AuthRequest, res, next) => {
@@ -59,7 +64,7 @@ router.get('/', async (req: AuthRequest, res, next) => {
     ]);
 
     res.json({
-      data: deals,
+      data: deals.map(serializeDeal),
       pagination: {
         page,
         limit,
@@ -115,7 +120,12 @@ router.get('/pipeline', async (req: AuthRequest, res, next) => {
       },
     });
 
-    res.json(stages);
+    res.json(
+      stages.map((stage) => ({
+        ...stage,
+        deals: stage.deals.map(serializeDeal),
+      }))
+    );
   } catch (error) {
     next(error);
   }
@@ -166,7 +176,7 @@ router.get('/:id', async (req: AuthRequest, res, next) => {
       throw new AppError(404, 'Deal not found');
     }
 
-    res.json(deal);
+    res.json(serializeDeal(deal));
   } catch (error) {
     next(error);
   }
@@ -175,12 +185,24 @@ router.get('/:id', async (req: AuthRequest, res, next) => {
 // POST /api/deals - Create deal
 router.post('/', async (req: AuthRequest, res, next) => {
   try {
+    if (!req.user) {
+      throw new AppError(401, 'Authentication required');
+    }
     const data = createDealSchema.parse(req.body);
 
     const deal = await prisma.deal.create({
       data: {
-        ...data,
+        name: data.name,
+        value: data.value,
+        probability: data.probability,
+        status: data.status,
         expectedCloseDate: data.expectedCloseDate ? new Date(data.expectedCloseDate) : undefined,
+        source: data.source,
+        description: data.description,
+        companyId: data.companyId,
+        contactId: data.contactId,
+        ownerId: data.ownerId || req.user.id,
+        stageId: data.stageId,
       },
       include: {
         company: {
@@ -199,7 +221,7 @@ router.post('/', async (req: AuthRequest, res, next) => {
       },
     });
 
-    res.status(201).json(deal);
+    res.status(201).json(serializeDeal(deal));
   } catch (error) {
     next(error);
   }
@@ -213,8 +235,19 @@ router.patch('/:id', async (req: AuthRequest, res, next) => {
     const deal = await prisma.deal.update({
       where: { id: req.params.id },
       data: {
-        ...data,
-        expectedCloseDate: data.expectedCloseDate ? new Date(data.expectedCloseDate) : undefined,
+        ...(data.name !== undefined && { name: data.name }),
+        ...(data.value !== undefined && { value: data.value }),
+        ...(data.probability !== undefined && { probability: data.probability }),
+        ...(data.status !== undefined && { status: data.status }),
+        ...(data.expectedCloseDate !== undefined && {
+          expectedCloseDate: new Date(data.expectedCloseDate),
+        }),
+        ...(data.source !== undefined && { source: data.source }),
+        ...(data.description !== undefined && { description: data.description }),
+        ...(data.companyId !== undefined && { companyId: data.companyId }),
+        ...(data.contactId !== undefined && { contactId: data.contactId }),
+        ...(data.ownerId !== undefined && { ownerId: data.ownerId }),
+        ...(data.stageId !== undefined && { stageId: data.stageId }),
       },
       include: {
         company: {
@@ -233,7 +266,7 @@ router.patch('/:id', async (req: AuthRequest, res, next) => {
       },
     });
 
-    res.json(deal);
+    res.json(serializeDeal(deal));
   } catch (error) {
     next(error);
   }
@@ -264,7 +297,7 @@ router.patch('/:id/stage', async (req: AuthRequest, res, next) => {
       },
     });
 
-    res.json(deal);
+    res.json(serializeDeal(deal));
   } catch (error) {
     next(error);
   }
@@ -288,7 +321,7 @@ router.patch('/:id/close', async (req: AuthRequest, res, next) => {
       },
     });
 
-    res.json(deal);
+    res.json(serializeDeal(deal));
   } catch (error) {
     next(error);
   }
@@ -358,7 +391,7 @@ router.get('/search/query', async (req: AuthRequest, res, next) => {
       orderBy: { createdAt: 'desc' },
     });
 
-    res.json(deals);
+    res.json(deals.map(serializeDeal));
   } catch (error) {
     next(error);
   }

@@ -1,36 +1,42 @@
 import { Router } from 'express';
 import { prisma } from '@crm/database';
 import type { AuthRequest } from '../middleware/auth.middleware';
-import { Decimal } from '@prisma/client/runtime/library';
-import { Activity, Deal, User } from '@crm/types';
+import {
+  Activity,
+  Deal,
+  User,
+  toMoneyNumber,
+  type AnalyticsOverviewResponse,
+  type PipelineAnalyticsResponse,
+} from '@crm/types';
 
 const router = Router();
 
 // Helper functions for analytics calculations
-const calculateMetrics = (deals: Deal[], activities: Activity[]) => {
+const calculateMetrics = (deals: Array<Pick<Deal, 'value' | 'status'>>, activities: Activity[]) => {
   const totalDeals = deals.length;
-  const totalValue = deals.reduce((sum: Decimal, deal) => sum.add(deal.value ? new Decimal(deal.value || '0') : new Decimal('0')), new Decimal('0'));
-  const openDeals = deals.filter(deal => deal.status === 'OPEN');
-  const wonDeals = deals.filter(deal => deal.status === 'WON');
-  const lostDeals = deals.filter(deal => deal.status === 'LOST');
-  
+  const totalValue = deals.reduce((sum, deal) => sum + toMoneyNumber(deal.value), 0);
+  const openCount = deals.filter((deal) => deal.status === 'OPEN').length;
+  const wonCount = deals.filter((deal) => deal.status === 'WON').length;
+  const lostCount = deals.filter((deal) => deal.status === 'LOST').length;
+
   const totalActivities = activities.length;
-  const completedActivities = activities.filter(activity => activity.completedAt);
-  
-  const averageDealSize = openDeals.length > 0 ? totalValue.toNumber() / openDeals.length : 0;
-  const winRate = totalDeals > 0 ? (wonDeals.length / totalDeals) * 100 : 0;
-  
+  const completedActivities = activities.filter((activity) => activity.completedAt).length;
+
+  const averageDealSize = openCount > 0 ? totalValue / openCount : 0;
+  const winRate = totalDeals > 0 ? (wonCount / totalDeals) * 100 : 0;
+
   return {
     totalDeals,
-    totalValue: totalValue.toNumber(),
-    openDeals,
-    wonDeals,
-    lostDeals,
+    totalValue,
+    openDeals: openCount,
+    wonDeals: wonCount,
+    lostDeals: lostCount,
     averageDealSize,
     winRate,
     totalActivities,
     completedActivities,
-    conversionRate: totalDeals > 0 ? (wonDeals.length / totalDeals) * 100 : 0,
+    conversionRate: totalDeals > 0 ? (wonCount / totalDeals) * 100 : 0,
   };
 };
 
@@ -116,15 +122,27 @@ router.get('/overview', async (req: AuthRequest, res, next) => {
       }),
     ]);
 
-    const dealMetrics = calculateMetrics(deals as any, activities as any);
+    const dealMetrics = calculateMetrics(
+      deals.map((deal) => ({ value: toMoneyNumber(deal.value), status: deal.status })),
+      activities as any
+    );
     const teamMetrics = calculateTeamMetrics(users as any, activities as any);
 
-    res.json({
+    const payload = {
       overview: {
-        deals: dealMetrics,
+        deals: {
+          totalDeals: dealMetrics.totalDeals,
+          totalValue: dealMetrics.totalValue,
+          openDeals: dealMetrics.openDeals,
+          wonDeals: dealMetrics.wonDeals,
+          lostDeals: dealMetrics.lostDeals,
+          averageDealSize: dealMetrics.averageDealSize,
+          winRate: dealMetrics.winRate,
+          conversionRate: dealMetrics.conversionRate,
+        },
         activities: {
-          total: activities.length,
-          completed: activities.filter((a: any) => a.completedAt).length,
+          totalActivities: dealMetrics.totalActivities,
+          completedActivities: dealMetrics.completedActivities,
         },
         team: teamMetrics,
       },
@@ -140,7 +158,9 @@ router.get('/overview', async (req: AuthRequest, res, next) => {
         projectedRevenue: dealMetrics.totalValue * 1.2, // Assuming 20% close rate on current pipeline
         confidence: 0.7, // Based on historical win rate
       },
-    });
+    } satisfies AnalyticsOverviewResponse;
+
+    res.json(payload);
   } catch (error) {
     next(error);
   }
@@ -189,10 +209,15 @@ router.get('/pipeline', async (req: AuthRequest, res, next) => {
       };
     });
 
-    res.json({
-      dateRange: { dateFrom, dateTo },
+    const payload = {
+      dateRange: {
+        dateFrom: typeof dateFrom === 'string' ? dateFrom : undefined,
+        dateTo: typeof dateTo === 'string' ? dateTo : undefined,
+      },
       stages: pipelineAnalytics,
-    });
+    } satisfies PipelineAnalyticsResponse;
+
+    res.json(payload);
   } catch (error) {
     next(error);
   }

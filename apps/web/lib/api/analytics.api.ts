@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { AnalyticsOverviewResponse, PipelineAnalyticsResponse } from '@crm/types';
 import apiClient from './client';
 
 export interface AnalyticsFilters {
@@ -16,7 +17,9 @@ export const useAnalyticsOverview = (filters: AnalyticsFilters = {}) => {
       if (filters.dateTo) params.set('dateTo', filters.dateTo);
       if (filters.timeframe) params.set('timeframe', filters.timeframe);
 
-      const response = await apiClient.get(`/analytics/overview?${params.toString()}`);
+      const response = await apiClient.get<AnalyticsOverviewResponse>(
+        `/analytics/overview?${params.toString()}`
+      );
       return response.data;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -27,7 +30,7 @@ export const usePipelineAnalytics = () => {
   return useQuery({
     queryKey: ['analytics', 'pipeline'],
     queryFn: async () => {
-      const response = await apiClient.get('/analytics/pipeline');
+      const response = await apiClient.get<PipelineAnalyticsResponse>('/analytics/pipeline');
       return response.data;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes

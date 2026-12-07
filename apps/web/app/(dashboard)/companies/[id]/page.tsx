@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCompany } from '@/lib/api/companies.api';
 import { CompanyForm } from '@/components/companies/CompanyForm';
 import { useUpdateCompany } from '@/lib/api/companies.api';
+import { formatUsd } from '@/lib/utils/money';
 import { Loading } from '@crm/ui';
 
 export default function CompanyDetailPage() {
@@ -59,13 +60,7 @@ export default function CompanyDetailPage() {
     );
   }
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
+  const formatCurrency = (amount: unknown) => formatUsd(amount);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {

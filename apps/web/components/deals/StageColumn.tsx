@@ -3,6 +3,7 @@
 import { useDroppable } from '@dnd-kit/core';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { formatUsd, sumDealValues } from '@/lib/utils/money';
 import { DealCard } from './DealCard';
 
 interface StageColumnProps {
@@ -22,14 +23,7 @@ export function StageColumn({ stage, deals }: StageColumnProps) {
     id: stage.id,
   });
 
-  const totalValue = deals.reduce((sum: number, deal: any) => sum + (deal.value || 0), 0);
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
+  const totalValue = sumDealValues(deals);
 
   const getStageColor = (stageName: string) => {
     const colorMap: Record<string, string> = {
@@ -54,7 +48,7 @@ export function StageColumn({ stage, deals }: StageColumnProps) {
                 {deals.length}
               </Badge>
               {deals.length > 0 && (
-                <span className="text-xs font-medium">{formatCurrency(totalValue)}</span>
+                <span className="text-xs font-medium">{formatUsd(totalValue)}</span>
               )}
             </div>
           </div>

@@ -11,7 +11,8 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { usePipeline, useMoveDealStage } from '@/lib/api/deals.api';
+import { usePipeline, useMoveDealStage, useCreateDeal } from '@/lib/api/deals.api';
+import type { CreateDealInput } from '@crm/types';
 import { DealCard } from './DealCard';
 import { StageColumn } from './StageColumn';
 import { PipelineAnalytics } from './PipelineAnalytics';
@@ -33,6 +34,7 @@ interface PipelineStage {
 export function PipelineBoard() {
   const { data: pipelineData, isLoading, error, refetch } = usePipeline();
   const moveDealStage = useMoveDealStage();
+  const createDeal = useCreateDeal();
   const [formOpen, setFormOpen] = useState(false);
 
   const sensors = useSensors(
@@ -196,9 +198,9 @@ export function PipelineBoard() {
       <DealForm
         open={formOpen}
         onOpenChange={setFormOpen}
-        onSubmit={async (data: any) => {
-          // Deal creation is handled by the mutation in the form
-          setFormOpen(false);
+        loading={createDeal.isPending}
+        onSubmit={async (data) => {
+          await createDeal.mutateAsync(data as CreateDealInput);
         }}
       />
     </div>

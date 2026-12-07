@@ -1,7 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { CreateDealInput, UpdateDealInput } from '@crm/types';
+import { CreateDealInput, UpdateDealInput, toMoneyNumber } from '@crm/types';
 import apiClient from './client';
+
+function normalizeDeal<T extends { value?: unknown }>(deal: T): T & { value: number } {
+  return { ...deal, value: toMoneyNumber(deal.value) };
+}
+
+function normalizeDealsResponse<T extends { data?: Array<{ value?: unknown }> }>(body: T): T {
+  if (!body || !Array.isArray(body.data)) return body;
+  return { ...body, data: body.data.map(normalizeDeal) };
+}
+
+function normalizePipelineResponse<T extends Array<{ deals?: Array<{ value?: unknown }> }>>(
+  stages: T
+): T {
+  if (!Array.isArray(stages)) return stages;
+  return stages.map((stage) => ({
+    ...stage,
+    deals: Array.isArray(stage.deals) ? stage.deals.map(normalizeDeal) : [],
+  })) as T;
+}
 
 export interface DealsFilters {
   page?: number;
@@ -25,7 +44,7 @@ export const useDeals = (filters: DealsFilters = {}) => {
       if (filters.ownerId) params.set('ownerId', filters.ownerId);
 
       const response = await apiClient.get(`/deals?${params.toString()}`);
-      return response.data;
+      return normalizeDealsResponse(response.data);
     },
     staleTime: 30 * 1000, // 30 seconds
   });
@@ -37,7 +56,7 @@ export const usePipeline = () => {
     queryKey: ['pipeline'],
     queryFn: async () => {
       const response = await apiClient.get('/deals/pipeline');
-      return response.data;
+      return normalizePipelineResponse(response.data);
     },
     staleTime: 30 * 1000, // 30 seconds
   });
@@ -49,7 +68,7 @@ export const useDeal = (id: string) => {
     queryKey: ['deal', id],
     queryFn: async () => {
       const response = await apiClient.get(`/deals/${id}`);
-      return response.data;
+      return normalizeDeal(response.data);
     },
     enabled: !!id,
     staleTime: 60 * 1000, // 1 minute
@@ -178,7 +197,7 @@ export const useSearchDeals = (query: string) => {
     queryFn: async () => {
       if (!query.trim()) return [];
       const response = await apiClient.get(`/deals/search/query?q=${encodeURIComponent(query)}`);
-      return response.data;
+      return Array.isArray(response.data) ? response.data.map(normalizeDeal) : response.data;
     },
     enabled: query.length > 2,
     staleTime: 10 * 1000, // 10 seconds
