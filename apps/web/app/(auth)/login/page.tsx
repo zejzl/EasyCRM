@@ -75,26 +75,6 @@ export default function LoginPage() {
           {errors.password && <p className="text-sm text-red-600">{errors.password.message}</p>}
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center">
-            <input
-              id="remember-me"
-              name="remember-me"
-              type="checkbox"
-              className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-            />
-            <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
-              Remember me
-            </label>
-          </div>
-
-          <div className="text-sm">
-            <a href="#" className="font-medium text-blue-600 hover:text-blue-500">
-              Forgot password?
-            </a>
-          </div>
-        </div>
-
         <button
           type="submit"
           disabled={isSubmitting || login.isPending}
@@ -123,6 +103,10 @@ export default function LoginPage() {
           New here? Ask your administrator for an invite link.
         </p>
       )}
+
+      <p className="text-center text-xs text-gray-500">
+        Need a password reset? Contact your administrator.
+      </p>
 
       {/* Demo credentials: the seed's well-known passwords, shown only in development builds */}
       {process.env.NODE_ENV === 'development' && (

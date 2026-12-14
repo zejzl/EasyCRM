@@ -229,26 +229,6 @@ function OpenSignup() {
           </p>
         </div>
 
-        <div className="flex items-center">
-          <input
-            id="terms"
-            name="terms"
-            type="checkbox"
-            required
-            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-          />
-          <label htmlFor="terms" className="ml-2 block text-sm text-gray-700">
-            I agree to the{' '}
-            <a href="#" className="text-blue-600 hover:text-blue-500">
-              Terms of Service
-            </a>{' '}
-            and{' '}
-            <a href="#" className="text-blue-600 hover:text-blue-500">
-              Privacy Policy
-            </a>
-          </label>
-        </div>
-
         <button
           type="submit"
           disabled={isSubmitting || register.isPending}
