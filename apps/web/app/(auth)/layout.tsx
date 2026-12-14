@@ -91,7 +91,7 @@ export default function AuthLayout({
         </div>
 
         <div className="text-sm text-blue-200">
-          © 2024 EasyCRM. All rights reserved.
+          © 2026 EasyCRM. All rights reserved.
         </div>
       </div>
 

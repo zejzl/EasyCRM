@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { LayoutDashboard, Building2, Users, Briefcase, Activity, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Building2, Users, Briefcase, Activity, BarChart3, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 
@@ -13,6 +13,7 @@ const navigation = [
   { name: 'Contacts', href: '/contacts', icon: Users },
   { name: 'Deals', href: '/deals', icon: Briefcase },
   { name: 'Activities', href: '/activities', icon: Activity },
+  { name: 'Analytics', href: '/analytics', icon: BarChart3 },
 ];
 
 interface SidebarProps {
