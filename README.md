@@ -1,6 +1,6 @@
 # 🚀 Modern B2B CRM System
 
-A production-ready, feature-rich CRM system built with modern technologies and best practices.
+A B2B CRM system (Turborepo monorepo: Express API, Next.js web app, Prisma and PostgreSQL).
 
 ## ✨ Features
 
@@ -82,9 +82,10 @@ Company/contact interface improvements and isolated UI regression checks:
 [docs/ui-workflow.md](docs/ui-workflow.md). Run `npm run test:ui` after installing
 the workspace dependencies.
 
-**Version**: 1.4.0  
-**Last Updated**: January 24, 2026  
-**Development Phase**: Phase 6 (Advanced Activity Tracking) - **Activity Intelligence Complete**
+**Feature phases 1-6 are complete** (see the roadmap below). Since then the work has been hardening: invite-only accounts,
+bounded pagination and a sort allowlist on list routes, a CI workflow (type-check, lint and tests for the API and web app, UI package lint and
+workflow tests, a web build), a secret scan, and a source-hygiene test. `CLAUDE.md` holds the current setup, CI and API conventions and is kept more
+current than this file.
 
 ### ✅ What's Working Now
 
@@ -197,9 +198,7 @@ cd apps/web && npm run dev          # Web only (port 3000)
 # Test API health
 curl http://localhost:4000/health
 
-# Default login credentials:
-# Admin: admin@crm.local / admin123
-# Sales: sales@crm.local / sales123
+# Local login: the seed's demo accounts (see "Default Credentials"), development only
 
 # Companies CRUD: http://localhost:3000/companies
 # Contacts CRUD: http://localhost:3000/contacts
@@ -218,7 +217,7 @@ curl -X POST http://localhost:4000/api/auth/login \
 
 ## 🔑 Default Credentials
 
-After seeding, you can login with:
+After `npm run db:seed` on a development machine, these demo accounts exist. They are for local use only; create real accounts with the invite-only commands above:
 
 - **Admin**: `admin@crm.local` / `admin123`
 - **Sales Rep**: `sales@crm.local` / `sales123`
@@ -228,7 +227,7 @@ After seeding, you can login with:
 ### Authentication
 
 ```bash
-POST /api/auth/register    # Register new user
+POST /api/auth/register    # Register new user (closed by default, see "Accounts and access")
 POST /api/auth/login       # Login
 POST /api/auth/refresh     # Refresh access token
 POST /api/auth/logout      # Logout (client-side token removal)
@@ -413,11 +412,11 @@ GET /api/users       # List users
 ## 🧪 Automated Testing
 
 ```bash
-# Run tests (when implemented)
-npm run test
-
-# Watch mode
-npm run test:watch
+npm test                                   # UI workflow check, then every workspace's tests (turbo)
+npm test --workspace apps/api -- --run    # API tests once (no watch)
+npm test --workspace apps/web             # web tests once
+npm run test:ui                           # UI workflow regression check only
+npm run type-check --workspace apps/api   # also apps/web; CI runs type-check, lint, tests and the web build
 ```
 
 ## 🛠️ Available Scripts
